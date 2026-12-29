@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>今天去哪儿了？</title>
+<style>
+  :root{
+    --paper:#f8f3e8;
+    --ink:#2a2620;
+    --ink-soft:#7b7364;
+    --rule:#dbd1bc;
+    --accent:#9d3a2b;
+    --hl:#f2deab;
+    --serif:"Songti SC","Noto Serif SC","Noto Serif CJK SC","Source Han Serif SC",STSong,SimSun,Georgia,serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+
+  *{box-sizing:border-box}
+
+  html,body{height:100%}
+
+  body{
+    margin:0;
+    min-height:100svh;
+    display:grid;
+    place-items:center;
+    padding:clamp(14px,4vw,48px) clamp(12px,3.5vw,32px);
+    background:
+      radial-gradient(120% 90% at 50% 0%, #fdfaf2 0%, #f0e8d8 55%, #e5dcc9 100%);
+    color:var(--ink);
+    font-family:var(--serif);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .card{
+    width:min(640px,100%);
+    padding:clamp(20px,5vw,40px) clamp(16px,4.5vw,40px) clamp(18px,4vw,30px);
+    background:linear-gradient(180deg,#fdfaf3 0%,#f7f1e3 100%);
+    border:1px solid #e3d9c5;
+    border-radius:3px;
+    box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 24px 48px -34px rgba(70,50,28,.6);
+  }
+
+  .meta{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    margin:0;
+    padding-bottom:10px;
+    border-bottom:1px solid var(--rule);
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.12em;
+    color:var(--ink-soft);
+  }
+
+  h1{
+    margin:clamp(14px,3.5vw,22px) 0 0;
+    font-size:clamp(1.45rem,5.6vw,2rem);
+    font-weight:600;
+    letter-spacing:.04em;
+    line-height:1.35;
+  }
+
+  .display{
+    padding:clamp(22px,6vw,40px) 0 0;
+    text-align:center;
+  }
+
+  .time{
+    margin:0;
+    font-family:var(--mono);
+    font-size:clamp(2.7rem,12.5vw,4rem);
+    font-weight:500;
+    line-height:1;
+    letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .time .unit{
+    margin-left:.36em;
+    font-size:.28em;
+    font-weight:400;
+    letter-spacing:.06em;
+    color:var(--ink-soft);
+  }
+
+  .alt{
+    margin:.85rem 0 0;
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.1em;
+    color:var(--ink-soft);
+  }
+
+  .alt .sep{margin:0 .5em;opacity:.6}
+
+  .sentence{
+    margin:clamp(20px,5vw,30px) auto 0;
+    max-width:24em;
+    min-height:3.9em;
+    font-size:clamp(1rem,4.3vw,1.42rem);
+    line-height:1.95;
+    letter-spacing:.01em;
+    text-wrap:pretty;
+  }
+
+  mark{
+    background:var(--hl);
+    color:#4a2b1b;
+    padding:.02em .06em;
+    border-radius:2px;
+    border-bottom:2px solid rgba(157,58,43,.5);
+    box-shadow:0 0 0 .1em var(--hl);
+    -webkit-box-decoration-break:clone;
+    box-decoration-break:clone;
+  }
+
+  .ruler-block{margin-top:clamp(30px,8vw,52px)}
+
+  .ruler{
+    --i:0;
+    --line:14px;
+    position:relative;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    padding-top:var(--line);
+  }
+
+  .rail{
+    position:absolute;
+    left:12.5%;
+    right:12.5%;
+    top:var(--line);
+    height:1px;
+    background:var(--rule);
+  }
+
+  .knob{
+    position:absolute;
+    top:calc(var(--line) - 4px);
+    left:calc(12.5% + var(--i) * 25%);
+    width:9px;
+    height:9px;
+    border-radius:50%;
+    background:var(--accent);
+    transform:translateX(-50%);
+    transition:left .26s cubic-bezier(.4,.1,.2,1);
+    pointer-events:none;
+  }
+
+  .tick{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:9px;
+    padding:0 0 14px;
+    background:none;
+    border:0;
+    border-radius:3px;
+    font:inherit;
+    color:inherit;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  .tick .stem{
+    display:block;
+    width:1px;
+    height:9px;
+    background:#c8bda7;
+    transition:background .2s;
+  }
+
+  .tick .lab{
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.05em;
+    font-variant-numeric:tabular-nums;
+    color:var(--ink-soft);
+    transition:color .2s;
+  }
+
+  .tick:hover .lab{color:var(--ink)}
+  .tick[aria-pressed="true"] .stem{background:var(--accent)}
+  .tick[aria-pressed="true"] .lab{color:var(--accent)}
+  .tick:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+  .cap{
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:6px 12px;
+    margin:6px 0 0;
+    font-family:var(--mono);
+    font-size:.66rem;
+    letter-spacing:.1em;
+    color:var(--ink-soft);
+  }
+
+  footer{
+    margin-top:clamp(22px,6vw,36px);
+    padding-top:14px;
+    border-top:1px dashed var(--rule);
+    font-size:.72rem;
+    line-height:1.9;
+    letter-spacing:.05em;
+    color:var(--ink-soft);
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .knob,.tick .stem,.tick .lab{transition:none}
+  }
+  .before{font-size:1rem;line-height:1.72;margin:.7em 0 0}
+  .display{padding-top:24px}
+  .ruler-block{margin-top:28px}
+  footer{letter-spacing:0;line-height:1.8;font-size:.82rem}
+  a{color:var(--accent)}
+  html,body{height:auto;--ink-soft:#675f51}
+  </style>
+</head>
+<body>
+<main class="card">
+  <header>
+    <p class="meta"><span>静音实验 · 同一句话</span><span id="metaIdx">01 / 04</span></p>
+    <h1>今天去哪儿了？</h1>
+    <p class="before">我原本问的是「王小林今天几点到图书馆？」<br>把名字静音，从第一格点到第二格，看看转写里约的是哪天。</p>
+  </header>
+
+  <section class="display" aria-live="polite" aria-atomic="true">
+    <p class="time"><span id="sec">2.425</span><span class="unit">秒</span></p>
+    <p class="alt"><span id="ms">2425 毫秒</span><span class="sep">·</span><span>起点 1.470 秒</span></p>
+    <p class="sentence" id="sentence"></p>
+  </section>
+
+  <div class="ruler-block">
+    <div class="ruler" id="ruler" role="group" aria-label="截止点档位，每档相差 25 毫秒">
+      <div class="rail" aria-hidden="true"></div>
+      <div class="knob" aria-hidden="true"></div>
+    </div>
+    <p class="cap"><span>静音截止点 · 毫秒</span><span>← → 或点按刻度</span></p>
+  </div>
+
+  <footer>同一段合成语音，静音起点固定在 1.470 秒，每格多静音 25 毫秒。上面是 <span lang="en">faster-whisper small</span> 实际转出的四句原文。<br>田川　·　<a href="https://github.com/tianchuan2017/mute-names">Mute Names</a>　·　页面用 TRAE 制作</footer>
+</main>
+
+<script>
+(function () {
+  var frames = [
+    { ms: 2425, text: '请帮我问一下今天几点到图书馆,外面下雨了,记得带伞', word: '今天' },
+    { ms: 2450, text: '请帮我问一下明天几点到图书馆,外面下雨了,记得带伞', word: '明天' },
+    { ms: 2475, text: '请帮我问一下。明天几点到图书馆,外面下雨了,记得带伞。', word: '明天' },
+    { ms: 2500, text: '请帮我问一下天几点到图书馆,外面下雨了,记得带伞', word: '天' }
+  ];
+
+  var ruler = document.getElementById('ruler');
+  var secEl = document.getElementById('sec');
+  var msEl = document.getElementById('ms');
+  var sentenceEl = document.getElementById('sentence');
+  var metaIdx = document.getElementById('metaIdx');
+
+  function esc(s) {
+    return s.replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  var ticks = frames.map(function (f, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tick';
+    b.setAttribute('aria-label', f.ms + ' 毫秒');
+    b.innerHTML = '<span class="stem"></span><span class="lab">' + f.ms + '</span>';
+    b.addEventListener('click', function () { show(i); });
+    ruler.appendChild(b);
+    return b;
+  });
+
+  var current = 0;
+
+  function show(i) {
+    i = Math.max(0, Math.min(frames.length - 1, i));
+    current = i;
+
+    var f = frames[i];
+    var at = f.text.indexOf(f.word);
+
+    secEl.textContent = (f.ms / 1000).toFixed(3);
+    msEl.textContent = f.ms + ' 毫秒';
+    sentenceEl.innerHTML =
+      esc(f.text.slice(0, at)) +
+      '<mark>' + esc(f.word) + '</mark>' +
+      esc(f.text.slice(at + f.word.length));
+
+    metaIdx.textContent = String(i + 1).padStart(2, '0') + ' / 04';
+    ruler.style.setProperty('--i', i);
+    ticks.forEach(function (t, k) {
+      t.setAttribute('aria-pressed', k === i ? 'true' : 'false');
+    });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault(); show(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault(); show(current - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault(); show(0);
+    } else if (e.key === 'End') {
+      e.preventDefault(); show(frames.length - 1);
+    }
+  });
+
+  show(0);
+})();
+</script>
+
+
+</body></html>
